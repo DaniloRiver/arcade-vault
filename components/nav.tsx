@@ -32,7 +32,7 @@ function isActive(pathname: string, key: NavKey): boolean {
 
 export function Nav() {
   const pathname = usePathname();
-  const { user, ready, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const cls = (key: NavKey) => (isActive(pathname, key) ? "active" : undefined);
@@ -58,18 +58,15 @@ export function Nav() {
           <span className="coin"></span>
           <span>CRÉDITOS · 03</span>
         </div>
-        {/* Oculto hasta leer localStorage para evitar el parpadeo "Iniciar Sesión" → nombre. */}
-        <span style={{ visibility: ready ? "visible" : "hidden" }}>
-          {user ? (
-            <button type="button" className="btn ghost auth-btn" onClick={signOut}>
-              {user.name} ▾
-            </button>
-          ) : (
-            <Link href="/auth" className="btn auth-btn">
-              Iniciar Sesión
-            </Link>
-          )}
-        </span>
+        {user ? (
+          <button type="button" className="btn ghost auth-btn" onClick={signOut}>
+            {user.name} ▾
+          </button>
+        ) : (
+          <Link href="/auth" className="btn auth-btn">
+            Iniciar Sesión
+          </Link>
+        )}
         <button
           type="button"
           className="btn ghost hamburger"

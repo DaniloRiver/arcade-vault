@@ -10,6 +10,7 @@ const pressStart = Press_Start_2P({
   weight: "400",
   subsets: ["latin"],
   display: "swap",
+  adjustFontFallback: false,
 });
 
 const jetbrains = JetBrains_Mono({
@@ -17,6 +18,7 @@ const jetbrains = JetBrains_Mono({
   weight: ["400", "500", "700"],
   subsets: ["latin"],
   display: "swap",
+  adjustFontFallback: false,
 });
 
 const courier = Courier_Prime({
@@ -24,6 +26,7 @@ const courier = Courier_Prime({
   weight: ["400", "700"],
   subsets: ["latin"],
   display: "swap",
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { LoadingFallback } from "@/components/loading-fallback";
 import { GAMES, getGame, seededScores } from "@/lib/games";
 
 export function generateStaticParams() {
@@ -17,7 +19,16 @@ export async function generateMetadata({ params }: PageProps<"/games/[id]">): Pr
   };
 }
 
-export default async function GameDetailPage({ params }: PageProps<"/games/[id]">) {
+export default function GameDetailPage({ params }: PageProps<"/games/[id]">) {
+  // `params` se lee dentro de <Suspense> para que la navegación pueda ser instantánea (cacheComponents).
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <GameDetail params={params} />
+    </Suspense>
+  );
+}
+
+async function GameDetail({ params }: { params: PageProps<"/games/[id]">["params"] }) {
   const { id } = await params;
   const game = getGame(id);
   if (!game) notFound();
