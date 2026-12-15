@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AsteroidsCanvas } from "@/components/asteroids-canvas";
 import { useAuth } from "@/components/auth-provider";
+import { submitScore } from "@/app/games/[id]/play/actions";
 import type { AsteroidsSnapshot } from "@/lib/games/asteroids/types";
 import type { Game } from "@/lib/types";
 
@@ -24,6 +25,10 @@ export function GamePlayer({ game }: { game: Game }) {
   // null = el jugador aún no editó el nombre; se usa el del usuario (o INVITADO).
   const [nameEdit, setNameEdit] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // El respaldo local se escribe una sola vez por partida, aunque se reintente el envío.
+  const localSaved = useRef(false);
 
   const name = nameEdit ?? user?.name ?? "INVITADO";
   const level = isReal ? engineLevel : 1 + Math.floor(score / POINTS_PER_LEVEL);
@@ -66,11 +71,30 @@ export function GamePlayer({ game }: { game: Game }) {
     setPaused(false);
     setOver(false);
     setSaved(false);
+    setSaving(false);
+    setSaveError(null);
+    localSaved.current = false;
   };
 
-  const handleSave = () => {
-    saveScore({ game: game.id, score, name });
-    setSaved(true);
+  const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
+    setSaveError(null);
+
+    if (!localSaved.current) {
+      saveScore({ game: game.id, score, name });
+      localSaved.current = true;
+    }
+
+    try {
+      const result = await submitScore({ game: game.id, score, name });
+      if (result.ok) setSaved(true);
+      else setSaveError(result.error);
+    } catch {
+      setSaveError("No pudimos guardar tu puntuación. Comprueba tu conexión e inténtalo de nuevo.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -186,12 +210,21 @@ export function GamePlayer({ game }: { game: Game }) {
                   onChange={(e) => setNameEdit(e.target.value.toUpperCase().slice(0, 10))}
                   placeholder="TUS INICIALES"
                 />
-                <button type="button" className="btn yellow" onClick={handleSave}>
-                  GUARDAR PUNTUACIÓN
+                <button type="button" className="btn yellow" onClick={handleSave} disabled={saving}>
+                  {saving ? "GUARDANDO…" : "GUARDAR PUNTUACIÓN"}
                 </button>
               </div>
             ) : (
               <div className="toast-saved">▸ PUNTUACIÓN GUARDADA_</div>
+            )}
+            {saveError && (
+              <div
+                role="alert"
+                className="mono"
+                style={{ color: "var(--magenta)", fontSize: 11, letterSpacing: "0.12em", marginTop: 10 }}
+              >
+                ▸ {saveError}
+              </div>
             )}
             <div className="actions">
               <button type="button" className="btn" onClick={restart}>

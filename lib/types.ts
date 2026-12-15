@@ -20,9 +20,11 @@ export interface ScoreRow {
   rank: number;
   name: string;
   score: number;
-  /** "DD/MM/2026" */
+  /** "DD/MM/AAAA" */
   date: string;
 }
+
+export type SubmitScoreResult = { ok: true } | { ok: false; error: string };
 
 export interface User {
   /** Mayúsculas, máx. 10 caracteres */
