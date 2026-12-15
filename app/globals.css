@@ -1137,6 +1137,8 @@ a { color: inherit; text-decoration: none; }
 .contact-form { background: var(--bg-2); border: 1px solid var(--line); padding: 28px; position: relative; transition: transform 80ms; }
 .contact-form::before { content: ""; position: absolute; inset: 4px; border: 1px dashed rgba(0,245,255,0.15); pointer-events: none; }
 .contact-form.shake { animation: shake 0.4s; }
+.contact-form .field-error { font-family: var(--mono); font-size: 11px; color: var(--magenta); }
+.contact-form .form-error { font-family: var(--mono); font-size: 12px; color: var(--magenta); margin-bottom: 12px; }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-6px); } 40% { transform: translateX(6px); }

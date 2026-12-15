@@ -24,3 +24,4 @@ This is Next.js 16.5.1 with React 19.3 and has breaking changes versus common tr
 - `app/layout.tsx` types its props with the global `LayoutProps<"/">` helper (generated route types), not hand-written props.
 - Path alias: `@/*` maps to the repo root (not `src/`).
 - Fonts: Geist and Geist Mono via `next/font/google`, exposed as the `--font-geist-sans` and `--font-geist-mono` CSS variables.
+- Contact form (`/about`): `app/about/actions.ts` sends the email with Resend via a Server Action. Server-only env vars in `.env.local` (template in `.env.example`): `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL`. Before deploying, `CONTACT_FROM_EMAIL` must use a domain verified in Resend (not `onboarding@resend.dev`).
