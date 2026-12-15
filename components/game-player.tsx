@@ -1,16 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { AsteroidsCanvas } from "@/components/asteroids-canvas";
 import { useAuth } from "@/components/auth-provider";
+import type { AsteroidsSnapshot } from "@/lib/games/asteroids/types";
 import type { Game } from "@/lib/types";
 
 const LIVES = 3;
 const POINTS_PER_LEVEL = 2500;
+/** Juegos con motor real; el resto sigue con la partida simulada. */
+const REAL_GAME_ID = "rocas";
 
 export function GamePlayer({ game }: { game: Game }) {
   const { user, saveScore } = useAuth();
+  const isReal = game.id === REAL_GAME_ID;
   const [score, setScore] = useState(0);
+  const [lives, setLives] = useState(LIVES);
+  const [engineLevel, setEngineLevel] = useState(1);
+  const [runKey, setRunKey] = useState(0);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
   // null = el jugador aún no editó el nombre; se usa el del usuario (o INVITADO).
@@ -18,17 +26,43 @@ export function GamePlayer({ game }: { game: Game }) {
   const [saved, setSaved] = useState(false);
 
   const name = nameEdit ?? user?.name ?? "INVITADO";
-  const level = 1 + Math.floor(score / POINTS_PER_LEVEL);
+  const level = isReal ? engineLevel : 1 + Math.floor(score / POINTS_PER_LEVEL);
 
-  // Puntuación simulada: no hay juego real en esta spec.
+  // Puntuación simulada para los juegos que aún no tienen motor real.
   useEffect(() => {
-    if (over || paused) return;
+    if (isReal || over || paused) return;
     const t = setInterval(() => setScore((s) => s + Math.floor(10 + Math.random() * 90)), 220);
     return () => clearInterval(t);
-  }, [over, paused]);
+  }, [isReal, over, paused]);
+
+  // Atajo de pausa (P / Esc) del juego real; el modal de fin de partida lo desactiva.
+  useEffect(() => {
+    if (!isReal || over) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || (e.code !== "KeyP" && e.code !== "Escape")) return;
+      e.preventDefault();
+      setPaused((p) => !p);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isReal, over]);
+
+  const handleEngineChange = useCallback((s: AsteroidsSnapshot) => {
+    setScore(s.score);
+    setLives(s.lives);
+    setEngineLevel(s.level);
+  }, []);
+
+  const handleGameOver = useCallback((finalScore: number) => {
+    setScore(finalScore);
+    setOver(true);
+  }, []);
 
   const restart = () => {
     setScore(0);
+    setLives(LIVES);
+    setEngineLevel(1);
+    setRunKey((k) => k + 1);
     setPaused(false);
     setOver(false);
     setSaved(false);
@@ -53,7 +87,7 @@ export function GamePlayer({ game }: { game: Game }) {
           </div>
           <div className="hud-stat lives">
             <div className="l">Vidas</div>
-            <div className="v">{Array(LIVES).fill("♥").join(" ")}</div>
+            <div className="v">{Array(lives).fill("♥").join(" ") || "—"}</div>
           </div>
           <div className="hud-stat level">
             <div className="l">Nivel</div>
@@ -75,13 +109,23 @@ export function GamePlayer({ game }: { game: Game }) {
 
       <div className="crt">
         <div className="crt-screen">
-          <div className="game-arena">
-            <div className="grid-floor"></div>
-            <div className="enemy e1"></div>
-            <div className="enemy e2"></div>
-            <div className="enemy e3"></div>
-            <div className="player-ship"></div>
-          </div>
+          {isReal ? (
+            <AsteroidsCanvas
+              paused={paused}
+              stopped={over}
+              runKey={runKey}
+              onChange={handleEngineChange}
+              onGameOver={handleGameOver}
+            />
+          ) : (
+            <div className="game-arena">
+              <div className="grid-floor"></div>
+              <div className="enemy e1"></div>
+              <div className="enemy e2"></div>
+              <div className="enemy e3"></div>
+              <div className="player-ship"></div>
+            </div>
+          )}
           {paused && (
             <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
               <div>
@@ -107,6 +151,27 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
+
+      {isReal && (
+        <div
+          className="mono controls-hint"
+          style={{
+            marginTop: 14,
+            fontSize: 11,
+            color: "var(--ink-dim)",
+            letterSpacing: "0.16em",
+            textAlign: "center",
+          }}
+        >
+          ← → ROTAR · ↑ PROPULSAR · ESPACIO DISPARAR · P / ESC PAUSA
+        </div>
+      )}
+
+      {isReal && (
+        <div className="keyboard-notice" role="note">
+          ESTE JUEGO REQUIERE TECLADO. JUÉGALO EN UN ORDENADOR.
+        </div>
+      )}
 
       {over && (
         <div className="modal-bd">
