@@ -37,7 +37,7 @@ Estado actual del repo: `app/layout.tsx` ya carga las fuentes (Press Start 2P, J
 - Backend, base de datos, API routes, Server Actions.
 - Autenticación real (contraseñas, OAuth Google/GitHub, verificación de email). Los botones sociales son decorativos.
 - Ranking real: el Salón de la Fama usa datos sembrados; las puntuaciones guardadas en `av_scores` no se muestran en él.
-- Envío real del formulario de contacto.
+- Envío real del formulario de contacto (cubierto por la SPEC 02).
 - Tests automatizados (Vitest/Playwright) y configuración de CI.
 - Internacionalización, SEO avanzado, analíticas, accesibilidad más allá de lo que ya traen los templates.
 - Rediseño: el diseño visual se replica de los templates, no se reinterpreta.
@@ -172,7 +172,7 @@ Cada paso deja la app arrancable con `npm run dev`. Antes de escribir código ha
 - Ningún juego real ni motor de juego.
 - Backend, base de datos o autenticación real.
 - Ranking real conectado a las puntuaciones guardadas.
-- Envío real del formulario de contacto.
+- Envío real del formulario de contacto (cubierto por la SPEC 02).
 - Tests automatizados.
 - Rediseño o cambios de la identidad visual.
 

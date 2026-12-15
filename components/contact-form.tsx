@@ -1,65 +1,79 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { sendContactMessage } from "@/app/about/actions";
+import type { ContactState } from "@/lib/contact";
 
-const EMPTY = { name: "", email: "", msg: "" };
+const INITIAL: ContactState = { status: "idle" };
 
-/** Formulario de contacto simulado: no hace ninguna petición de red. */
+/** Formulario de contacto: envía el mensaje con la Server Action de Resend. */
 export function ContactForm() {
-  const [form, setForm] = useState(EMPTY);
-  const [sent, setSent] = useState<string | null>(null);
+  const [state, formAction, isPending] = useActionState(sendContactMessage, INITIAL);
+  const [dismissed, setDismissed] = useState<ContactState | null>(null);
+  const [seen, setSeen] = useState<ContactState>(state);
   const [shake, setShake] = useState(false);
 
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!form.name.trim() || !form.email.trim() || !form.msg.trim()) {
-      setShake(true);
-      setTimeout(() => setShake(false), 400);
-      return;
-    }
-    setSent(form.name.trim());
-  };
+  // Cada estado de error nuevo dispara el shake (ajuste de estado durante el render).
+  if (seen !== state) {
+    setSeen(state);
+    if (state.status === "error") setShake(true);
+  }
 
-  const reset = () => {
-    setSent(null);
-    setForm(EMPTY);
-  };
+  useEffect(() => {
+    if (!shake) return;
+    const t = setTimeout(() => setShake(false), 400);
+    return () => clearTimeout(t);
+  }, [shake]);
+
+  const sent = state.status === "success" && dismissed !== state ? state.name : null;
+  const values = state.status === "error" ? state.values : { name: "", email: "", msg: "" };
+  const errors = state.status === "error" ? state.fieldErrors : {};
+  const formError = state.status === "error" ? state.formError : undefined;
 
   return (
-    <form className={"contact-form" + (shake ? " shake" : "")} onSubmit={onSubmit}>
+    <form className={"contact-form" + (shake ? " shake" : "")} action={formAction} noValidate>
       {!sent ? (
         <>
           <div className="field">
             <label htmlFor="contact-name">NOMBRE</label>
             <input
               id="contact-name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              name="name"
+              defaultValue={values.name}
               placeholder="px_kai"
             />
+            {errors.name && <span className="field-error">{errors.name}</span>}
           </div>
           <div className="field">
             <label htmlFor="contact-email">CORREO ELECTRÓNICO</label>
             <input
               id="contact-email"
+              name="email"
               type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              defaultValue={values.email}
               placeholder="jugador@vault.gg"
             />
+            {errors.email && <span className="field-error">{errors.email}</span>}
           </div>
           <div className="field">
             <label htmlFor="contact-msg">MENSAJE</label>
             <textarea
               id="contact-msg"
+              name="msg"
               rows={5}
-              value={form.msg}
-              onChange={(e) => setForm({ ...form, msg: e.target.value })}
+              defaultValue={values.msg}
               placeholder="Cuéntanos qué tienes en mente…"
             ></textarea>
+            {errors.msg && <span className="field-error">{errors.msg}</span>}
           </div>
-          <button className="btn xl press" type="submit" style={{ width: "100%" }}>
-            ▶ ENVIAR MENSAJE
+          {formError && <div className="form-error">[ERROR] {formError}</div>}
+          <button
+            className="btn xl press"
+            type="submit"
+            disabled={isPending}
+            style={{ width: "100%" }}
+          >
+            {isPending ? "ENVIANDO…" : "▶ ENVIAR MENSAJE"}
           </button>
         </>
       ) : (
@@ -82,7 +96,7 @@ export function ContactForm() {
               <span className="caret">_</span>
             </div>
             <div style={{ marginTop: 18 }}>
-              <button className="btn ghost" type="button" onClick={reset}>
+              <button className="btn ghost" type="button" onClick={() => setDismissed(state)}>
                 ENVIAR OTRO MENSAJE
               </button>
             </div>
