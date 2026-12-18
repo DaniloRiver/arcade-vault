@@ -5,11 +5,11 @@ export const GAMES: Game[] = [
     id: "bloque-buster",
     title: "BLOQUE BUSTER",
     short: "Rebota la pelota y destruye muros de neón.",
-    long: "Pilota una nave-paleta y rebota un núcleo de plasma para pulverizar muros de bloques cromáticos. Cada nivel reorganiza la grilla en patrones imposibles. ¿Hasta dónde llegará tu racha?",
+    long: "Mueve la paleta con las flechas o con el ratón, rebota la pelota y rompe todos los bloques de cinco niveles con patrones distintos: parrilla, pirámide, ajedrez, huecos y marco con cruz. La pelota se acelera con cada nivel y tienes tres vidas.",
     cat: "ARCADE",
     cover: "cover-bricks",
     color: "cyan",
-    best: 28450,
+    best: 1980,
     plays: "12.4K",
   },
   {

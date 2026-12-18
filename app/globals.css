@@ -755,9 +755,10 @@ a { color: inherit; text-decoration: none; }
   50% { transform: translate(20px, 10px); }
 }
 
-/* real game canvas (Asteroides, Tetris): lógica 800x600, escalado por CSS dentro del 4:3 del CRT */
+/* real game canvas (Asteroides, Tetris, Bloque Buster): lógica 800x600, escalado por CSS dentro del 4:3 del CRT */
 .asteroids-canvas,
-.tetris-canvas {
+.tetris-canvas,
+.bloque-buster-canvas {
   position: absolute; inset: 0;
   display: block;
   width: 100%; height: 100%;
