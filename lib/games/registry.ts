@@ -1,6 +1,11 @@
 import type { ComponentType } from "react";
 import { AsteroidsCanvas } from "@/components/asteroids-canvas";
+import { BloqueBusterCanvas } from "@/components/bloque-buster-canvas";
 import { TetrisCanvas } from "@/components/tetris-canvas";
+import {
+  START_LEVEL_MAX as BLOQUE_BUSTER_LEVEL_MAX,
+  START_LEVEL_MIN as BLOQUE_BUSTER_LEVEL_MIN,
+} from "@/lib/games/bloque-buster/constants";
 import { START_LEVEL_MAX, START_LEVEL_MIN } from "@/lib/games/tetris/constants";
 
 /** Lo que el HUD de la plataforma necesita de cualquier motor. */
@@ -48,5 +53,10 @@ export const REAL_GAMES: Readonly<Record<string, RealGame>> = {
     Canvas: TetrisCanvas,
     controls: "← → MOVER · ↑ / X ROTAR · ↓ BAJAR · ESPACIO CAÍDA · P / ESC PAUSA",
     startLevel: { min: START_LEVEL_MIN, max: START_LEVEL_MAX },
+  },
+  "bloque-buster": {
+    Canvas: BloqueBusterCanvas,
+    controls: "← → / RATÓN MOVER · P / ESC PAUSA",
+    startLevel: { min: BLOQUE_BUSTER_LEVEL_MIN, max: BLOQUE_BUSTER_LEVEL_MAX },
   },
 };
