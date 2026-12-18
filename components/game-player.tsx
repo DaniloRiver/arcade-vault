@@ -2,23 +2,69 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AsteroidsCanvas } from "@/components/asteroids-canvas";
 import { useAuth } from "@/components/auth-provider";
 import { submitScore } from "@/app/games/[id]/play/actions";
-import type { AsteroidsSnapshot } from "@/lib/games/asteroids/types";
+import { REAL_GAMES, type GameSnapshot } from "@/lib/games/registry";
 import type { Game } from "@/lib/types";
 
 const LIVES = 3;
 const POINTS_PER_LEVEL = 2500;
-/** Juegos con motor real; el resto sigue con la partida simulada. */
-const REAL_GAME_ID = "rocas";
+
+/** Selector − N + del nivel inicial de la próxima partida. */
+function LevelPicker({
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="level-picker">
+      <div className="l">Nivel inicial</div>
+      <div className="row">
+        <button
+          type="button"
+          className="btn ghost"
+          aria-label="Bajar nivel inicial"
+          disabled={value <= min}
+          onClick={() => onChange(Math.max(min, value - 1))}
+        >
+          −
+        </button>
+        <span className="v" aria-live="polite">
+          {String(value).padStart(2, "0")}
+        </span>
+        <button
+          type="button"
+          className="btn ghost"
+          aria-label="Subir nivel inicial"
+          disabled={value >= max}
+          onClick={() => onChange(Math.min(max, value + 1))}
+        >
+          +
+        </button>
+      </div>
+      <div className="note">SE APLICA A LA PRÓXIMA PARTIDA</div>
+    </div>
+  );
+}
 
 export function GamePlayer({ game }: { game: Game }) {
   const { user, saveScore } = useAuth();
-  const isReal = game.id === REAL_GAME_ID;
+  // Juegos con motor real (registro); el resto sigue con la partida simulada.
+  const real = REAL_GAMES[game.id];
+  const isReal = real !== undefined;
   const [score, setScore] = useState(0);
-  const [lives, setLives] = useState(LIVES);
-  const [engineLevel, setEngineLevel] = useState(1);
+  // Vidas y nivel de un motor real: undefined si el juego no los tiene (el HUD los oculta).
+  const [engineLives, setEngineLives] = useState<number | undefined>(undefined);
+  const [engineLevel, setEngineLevel] = useState<number | undefined>(undefined);
+  // false hasta el primer snapshot del motor: se reserva el hueco del HUD para que no salte.
+  const [engineReady, setEngineReady] = useState(false);
+  const [startLevel, setStartLevel] = useState(real?.startLevel?.min ?? 1);
   const [runKey, setRunKey] = useState(0);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
@@ -31,7 +77,9 @@ export function GamePlayer({ game }: { game: Game }) {
   const localSaved = useRef(false);
 
   const name = nameEdit ?? user?.name ?? "INVITADO";
+  const lives = isReal ? engineLives : LIVES;
   const level = isReal ? engineLevel : 1 + Math.floor(score / POINTS_PER_LEVEL);
+  const Canvas = real?.Canvas;
 
   // Puntuación simulada para los juegos que aún no tienen motor real.
   useEffect(() => {
@@ -52,10 +100,11 @@ export function GamePlayer({ game }: { game: Game }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [isReal, over]);
 
-  const handleEngineChange = useCallback((s: AsteroidsSnapshot) => {
+  const handleEngineChange = useCallback((s: GameSnapshot) => {
     setScore(s.score);
-    setLives(s.lives);
+    setEngineLives(s.lives);
     setEngineLevel(s.level);
+    setEngineReady(true);
   }, []);
 
   const handleGameOver = useCallback((finalScore: number) => {
@@ -64,9 +113,8 @@ export function GamePlayer({ game }: { game: Game }) {
   }, []);
 
   const restart = () => {
+    // Vidas y nivel los repone el motor con su primer snapshot al reiniciar.
     setScore(0);
-    setLives(LIVES);
-    setEngineLevel(1);
     setRunKey((k) => k + 1);
     setPaused(false);
     setOver(false);
@@ -103,20 +151,40 @@ export function GamePlayer({ game }: { game: Game }) {
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
             <div className="l">Jugador</div>
-            <div className="v" style={{ color: "var(--ink)" }}>{name}</div>
+            <div className="v" style={{ color: "var(--ink)" }}>
+              {name}
+            </div>
           </div>
           <div className="hud-stat">
             <div className="l">Puntuación</div>
             <div className="v">{score.toLocaleString("es-ES")}</div>
           </div>
-          <div className="hud-stat lives">
-            <div className="l">Vidas</div>
-            <div className="v">{Array(lives).fill("♥").join(" ") || "—"}</div>
-          </div>
-          <div className="hud-stat level">
-            <div className="l">Nivel</div>
-            <div className="v">{String(level).padStart(2, "0")}</div>
-          </div>
+          {isReal && !engineReady ? (
+            <div className="hud-stat lives" style={{ visibility: "hidden" }} aria-hidden="true">
+              <div className="l">Vidas</div>
+              <div className="v">♥ ♥ ♥</div>
+            </div>
+          ) : (
+            lives !== undefined && (
+              <div className="hud-stat lives">
+                <div className="l">Vidas</div>
+                <div className="v">{Array(lives).fill("♥").join(" ") || "—"}</div>
+              </div>
+            )
+          )}
+          {isReal && !engineReady ? (
+            <div className="hud-stat level" style={{ visibility: "hidden" }} aria-hidden="true">
+              <div className="l">Nivel</div>
+              <div className="v">01</div>
+            </div>
+          ) : (
+            level !== undefined && (
+              <div className="hud-stat level">
+                <div className="l">Nivel</div>
+                <div className="v">{String(level).padStart(2, "0")}</div>
+              </div>
+            )
+          )}
         </div>
         <div className="hud-actions">
           <button type="button" className="btn yellow" onClick={() => setPaused((p) => !p)}>
@@ -133,11 +201,12 @@ export function GamePlayer({ game }: { game: Game }) {
 
       <div className="crt">
         <div className="crt-screen">
-          {isReal ? (
-            <AsteroidsCanvas
+          {Canvas ? (
+            <Canvas
               paused={paused}
               stopped={over}
               runKey={runKey}
+              startLevel={startLevel}
               onChange={handleEngineChange}
               onGameOver={handleGameOver}
             />
@@ -153,7 +222,9 @@ export function GamePlayer({ game }: { game: Game }) {
           {paused && (
             <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
               <div>
-                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
+                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>
+                  EN PAUSA
+                </div>
                 <div
                   className="mono"
                   style={{
@@ -165,6 +236,14 @@ export function GamePlayer({ game }: { game: Game }) {
                 >
                   PULSA REANUDAR PARA CONTINUAR
                 </div>
+                {real?.startLevel && (
+                  <LevelPicker
+                    value={startLevel}
+                    min={real.startLevel.min}
+                    max={real.startLevel.max}
+                    onChange={setStartLevel}
+                  />
+                )}
               </div>
             </div>
           )}
@@ -176,7 +255,7 @@ export function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
 
-      {isReal && (
+      {real && (
         <div
           className="mono controls-hint"
           style={{
@@ -187,7 +266,7 @@ export function GamePlayer({ game }: { game: Game }) {
             textAlign: "center",
           }}
         >
-          ← → ROTAR · ↑ PROPULSAR · ESPACIO DISPARAR · P / ESC PAUSA
+          {real.controls}
         </div>
       )}
 
@@ -225,6 +304,14 @@ export function GamePlayer({ game }: { game: Game }) {
               >
                 ▸ {saveError}
               </div>
+            )}
+            {real?.startLevel && (
+              <LevelPicker
+                value={startLevel}
+                min={real.startLevel.min}
+                max={real.startLevel.max}
+                onChange={setStartLevel}
+              />
             )}
             <div className="actions">
               <button type="button" className="btn" onClick={restart}>

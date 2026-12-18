@@ -2,29 +2,21 @@
 
 import { useEffect, useRef } from "react";
 import { AsteroidsGame } from "@/lib/games/asteroids/engine";
-import type { AsteroidsCallbacks } from "@/lib/games/asteroids/types";
-
-interface AsteroidsCanvasProps extends AsteroidsCallbacks {
-  /** true congela la partida (PAUSA); false la reanuda. */
-  paused: boolean;
-  /** true detiene la partida sin game over (botón FIN o modal abierto). */
-  stopped: boolean;
-  /** Al cambiar, empieza una partida nueva (JUGAR DE NUEVO). */
-  runKey: number;
-}
+import type { GameCanvasProps } from "@/lib/games/registry";
 
 /**
  * Monta el motor de Asteroides en un canvas. El motor se crea en `useEffect`
  * (nunca en el render) y se destruye en el cleanup, de modo que sobrevive al
  * doble montaje de Strict Mode sin duplicar bucles ni listeners.
  */
-export function AsteroidsCanvas({ paused, stopped, runKey, onChange, onGameOver }: AsteroidsCanvasProps) {
+export function AsteroidsCanvas({ paused, stopped, runKey, onChange, onGameOver }: GameCanvasProps) {
+  // `startLevel` del contrato común no se usa: Asteroides no tiene nivel inicial.
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<AsteroidsGame | null>(null);
   const lastRunKey = useRef(runKey);
 
   // Los callbacks se leen desde un ref para que el motor no capture versiones viejas.
-  const callbacks = useRef<AsteroidsCallbacks>({ onChange, onGameOver });
+  const callbacks = useRef({ onChange, onGameOver });
   useEffect(() => {
     callbacks.current = { onChange, onGameOver };
   });
