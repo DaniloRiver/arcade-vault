@@ -4,17 +4,34 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Arcade Vault: an online platform for playing games and competing for the highest score (package name is `arcade-vult`). Early stage — only the Create Next App scaffold exists so far (`app/layout.tsx`, `app/page.tsx`, `app/globals.css`); the default metadata/page content has not been replaced yet.
+Arcade Vault: an online platform for playing games and competing for the highest score (package name is `arcade-vult`). The app is functional: 7 screens (home, library, game detail/leaderboard, player, hall of fame, about with contact form, auth), a Supabase-backed leaderboard, and 3 games with real engines (`rocas`, `tetris`, `bloque-buster`); the other catalog games still run a simulated match.
 
-The README states the project follows Spec Driven Design, based on `/spec` and `/spec-impl`, using the skills from `Klerith/fernando-skills` (installed with `npx skills@latest add Klerith/fernando-skills`).
+Routes: `/` (home), `/library`, `/games/[id]` (detail + leaderboard), `/games/[id]/play` (player), `/hall-of-fame`, `/about`, `/auth`, and `GET /api/health/supabase`.
+
+The project follows Spec Driven Design, based on `/spec` and `/spec-impl`, using the skills from `Klerith/fernando-skills` (installed with `npx skills@latest add Klerith/fernando-skills`, pinned in `skills-lock.json`). Reference material lives in `references/` (`templates/` = HTML/JSX prototype of the UI, `started-games/` = vanilla game sources to port).
+
+## Commands
+
+- `npm run dev` (Turbopack, http://localhost:3000), `npm run build` / `npm run start`, `npm run lint` (ESLint flat config).
+- No test runner is configured yet.
 
 ## Skills
 
 Usa siempre /frontend-design para diseñar la interfaz de usuario.
 
-Usa `/add-game <carpeta de references/started-games o descripción>` para especificar un juego real nuevo (portado desde `references/started-games/` o creado desde cero) con su leaderboard; genera la spec en `specs/` y después se implementa con `/spec-impl`. El skill vive en `.claude/skills/add-game/` (patrón técnico en `pattern.md`).
+Spec-driven workflow (all in `.claude/skills/`, user-invoked only):
 
-No test runner is configured yet.
+- `/spec <descripción>`: designs a spec section by section, asking clarifying questions first; writes `specs/NN-<nombre>.md` (template in `.claude/skills/spec/template.md`).
+- `/spec-impl <NN-nombre>`: implements an approved spec (its `Estado` must mean "Aprobado"); creates a branch named after the spec and implements step by step, pausing to review diffs.
+- `/add-game <carpeta de references/started-games o descripción>`: specifies a new real game (ported from `references/started-games/` or built from scratch) with its leaderboard; generates the spec in `specs/` in `Borrador` state and stops, then it is implemented with `/spec-impl`. Technical pattern in `.claude/skills/add-game/pattern.md`, spec skeleton in `spec-template.md`.
+
+Specs so far: `01` visual MVP, `02` contact/Resend, `02` Supabase foundation, `03` Asteroids, `04` leaderboard + games table, `05` Tetris, `06` Bloque Buster. Each spec lives on its own branch/PR (`spec-NN-...`). New work goes in a new numbered spec; the `Estado` field is not always updated after implementation, so check the code, not just the status.
+
+## Tooling and hooks
+
+- `.claude/settings.json` registers a `PostToolUse` hook (`Write|Edit`) running `.claude/hooks/format-and-lint.mjs`: Prettier on every edited file in the project, plus `eslint --fix` for JS/TS. Lint errors it cannot fix are reported back.
+- `.mcp.json` configures the Supabase MCP server (HTTP, scoped to this project's ref); `settings.local.json` enables it. Use it to inspect tables or apply migrations, but keep the SQL versioned in `supabase/migrations/`.
+- `demos/Demo.tsx` is a throwaway file, not part of the app.
 
 ## Next.js version caveat
 
