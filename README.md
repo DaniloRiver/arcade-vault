@@ -38,12 +38,13 @@ La app lee y guarda el ranking en Supabase. Sin estos pasos las pantallas de ran
 
 3. Crea las tablas y carga los datos ejecutando, **en orden**, los archivos de `supabase/migrations/` (en el SQL Editor del dashboard, o con la herramienta `apply_migration` del MCP de Supabase):
 
-   | Archivo                          | Contenido                                                                           |
-   | -------------------------------- | ----------------------------------------------------------------------------------- |
-   | `0001_games_and_scores.sql`      | tablas `games` y `scores`, índice, RLS y políticas de lectura pública               |
-   | `0002_seed_games_and_scores.sql` | los 8 juegos del catálogo y 22 puntuaciones de ejemplo por juego (`is_seed = true`) |
-   | `0003_grants.sql`                | permisos de tabla: `anon` y `authenticated` solo leen; `service_role` lee e inserta |
-   | `0004_add_tetris_game.sql`       | entrada `tetris` en `games` (sin puntuaciones sembradas: su ranking empieza vacío)  |
+   | Archivo                              | Contenido                                                                           |
+   | ------------------------------------ | ----------------------------------------------------------------------------------- |
+   | `0001_games_and_scores.sql`          | tablas `games` y `scores`, índice, RLS y políticas de lectura pública               |
+   | `0002_seed_games_and_scores.sql`     | los 8 juegos del catálogo y 22 puntuaciones de ejemplo por juego (`is_seed = true`) |
+   | `0003_grants.sql`                    | permisos de tabla: `anon` y `authenticated` solo leen; `service_role` lee e inserta |
+   | `0004_add_tetris_game.sql`           | entrada `tetris` en `games` (sin puntuaciones sembradas: su ranking empieza vacío)  |
+   | `0005_update_bloque_buster_game.sql` | texto de `bloque-buster` y puntuaciones sembradas reescaladas (máximo real: 2.080)  |
 
 4. Comprueba la conexión: con `npm run dev`, `GET /api/health/supabase` responde `{"ok":true}`, y `/hall-of-fame` muestra el ranking.
 
@@ -55,11 +56,12 @@ La app lee y guarda el ranking en Supabase. Sin estos pasos las pantallas de ran
 
 ### Juegos jugables
 
-Solo `rocas` (Asteroides) y `tetris` tienen motor real. Los otros 7 juegos del catálogo siguen con una partida simulada en el reproductor (`/games/<id>/play`).
+`rocas` (Asteroides), `tetris` y `bloque-buster` (Arkanoid) tienen motor real. Los otros 6 juegos del catálogo siguen con una partida simulada en el reproductor (`/games/<id>/play`).
 
 - Motores en `lib/games/<id>/` (TypeScript sin React; dibujan en un `<canvas>` y avisan con callbacks) y un componente cliente `components/<id>-canvas.tsx` por juego.
 - `lib/games/registry.ts` (`REAL_GAMES`) registra por `id` el componente canvas, la leyenda de controles y, si el juego lo admite, el selector de nivel inicial. Un juego que no esté ahí conserva la simulación.
 - El HUD del reproductor muestra Vidas y Nivel solo si el motor los emite (Tetris no tiene vidas).
+- Los recursos estáticos de un juego (p. ej. el spritesheet de `bloque-buster`) se sirven desde `public/games/<id>/`.
 - Para añadir otro juego, usa `/add-game` (genera la spec) y después `/spec-impl`.
 
 ### Alcance actual
